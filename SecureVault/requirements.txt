@@ -1,0 +1,21 @@
+# SecureVault – Python dependencies
+# Install with: pip install -r requirements.txt
+
+# Cryptographic operations (AES-256-GCM, PBKDF2, HMAC)
+cryptography>=42.0.0
+
+# Password hashing (bcrypt, cost-factor 12)
+bcrypt>=4.1.0
+
+# TOTP / 2FA (RFC 6238)
+pyotp>=2.9.0
+
+# QR code generation for TOTP enrollment
+qrcode[pil]>=7.4.2
+
+# Image processing (QR code rendering + Tkinter PhotoImage)
+Pillow>=10.2.0
+
+# Testing
+pytest>=8.0.0
+pytest-cov>=4.1.0

@@ -1,0 +1,126 @@
+name: SecureVault CI — Security Testing Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+
+  # ─────────────────────────────────────────────
+  # Job 1: Automated Security Tests (pytest)
+  # ─────────────────────────────────────────────
+  security-tests:
+    name: Run Security Test Suite
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r SecureVault/requirements.txt
+          pip install pytest pytest-cov
+
+      - name: Run full security test suite
+        working-directory: SecureVault
+        run: |
+          python -m pytest tests/ -v --tb=short \
+            --junitxml=test-results.xml \
+            --cov=. --cov-report=xml --cov-report=term-missing
+        env:
+          SV_SESSION_TIMEOUT: "300"
+          SV_MAX_LOGIN_ATTEMPTS: "5"
+          SV_PBKDF2_ITERATIONS: "10000"   # reduced for CI speed
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: SecureVault/test-results.xml
+
+  # ─────────────────────────────────────────────
+  # Job 2: SAST — Static Application Security Testing
+  # ─────────────────────────────────────────────
+  sast-bandit:
+    name: SAST Scan (Bandit)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Bandit
+        run: pip install bandit[toml]
+
+      - name: Run Bandit SAST scan
+        working-directory: SecureVault
+        # -ll = only medium and high severity issues
+        # -ii = only medium and high confidence
+        run: |
+          bandit -r . \
+            --exclude ./.venv,./tests \
+            -f json -o bandit-report.json \
+            -ll -ii || true
+
+      - name: Show SAST summary
+        working-directory: SecureVault
+        run: |
+          bandit -r . \
+            --exclude ./.venv,./tests \
+            -ll -ii || true
+
+      - name: Upload SAST report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bandit-sast-report
+          path: SecureVault/bandit-report.json
+
+  # ─────────────────────────────────────────────
+  # Job 3: Dependency vulnerability check
+  # ─────────────────────────────────────────────
+  dependency-check:
+    name: Dependency Vulnerability Scan (pip-audit)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pip-audit
+        run: pip install pip-audit
+
+      - name: Audit dependencies for known CVEs
+        working-directory: SecureVault
+        run: |
+          pip install -r requirements.txt
+          pip-audit --requirement requirements.txt \
+            --format json --output pip-audit-report.json || true
+          pip-audit --requirement requirements.txt || true
+
+      - name: Upload dependency audit report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pip-audit-report
+          path: SecureVault/pip-audit-report.json
