@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# SecureVault runtime data (generated at runtime, never commit)
+data/
+logs/
+keys/
+
+# Test artifacts
+*.vault
+.coverage
+coverage.xml
+test-results.xml
+bandit-report.json
+pip-audit-report.json
+.pytest_cache/
+
+# OS
+.DS_Store
+Thumbs.db
