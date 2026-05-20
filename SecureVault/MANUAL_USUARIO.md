@@ -22,6 +22,7 @@
 15. [Estructura de archivos generados](#15-estructura-de-archivos-generados)
 16. [Preguntas frecuentes y errores comunes](#16-preguntas-frecuentes-y-errores-comunes)
 17. [Resumen de controles de seguridad](#17-resumen-de-controles-de-seguridad)
+18. [Pipeline CI/CD (GitHub Actions)](#18-pipeline-cicd-github-actions)
 
 ---
 
@@ -677,6 +678,60 @@ brew install python-tk
 | Protección brute-force | Lockout tras 5 intentos | OWASP Authentication |
 | Logs de auditoría | Rotación automática, structurados | ISO 27001 A.12.4 |
 | Borrado seguro | 3 pasadas de sobreescritura | DoD 5220.22-M |
+
+---
+
+## 18. Pipeline CI/CD (GitHub Actions)
+
+El repositorio incluye un pipeline de integración continua que se ejecuta automáticamente en GitHub cada vez que se sube código nuevo. No requiere ninguna acción manual.
+
+### ¿Qué desencadena el pipeline?
+
+- Cualquier `git push` a las ramas `main` o `master`
+- Cualquier Pull Request hacia esas ramas
+
+### Los 3 trabajos del pipeline
+
+#### Job 1 — Pruebas automatizadas (pytest)
+
+Instala Python 3.12, las dependencias del proyecto y ejecuta los 96 tests automáticos. Si algún test falla, el pipeline se marca en rojo y se notifica al equipo.
+
+```
+✅ Run Security Test Suite
+   96 passed, 36 subtests passed in ~34s
+```
+
+#### Job 2 — Análisis estático de seguridad (Bandit)
+
+Bandit analiza el código Python en busca de patrones inseguros sin ejecutarlo:
+- Contraseñas o claves escritas directamente en el código
+- Uso de funciones criptográficas débiles
+- Queries SQL sin parametrizar
+- Manejo inseguro de archivos temporales
+
+Solo reporta problemas de severidad media y alta (`-ll -ii`). Los resultados se guardan en `bandit-report.json`.
+
+#### Job 3 — Auditoría de dependencias (pip-audit)
+
+Consulta la base de datos de vulnerabilidades CVE y verifica si alguna de las librerías del `requirements.txt` tiene vulnerabilidades conocidas. Los resultados se guardan en `pip-audit-report.json`.
+
+### ¿Dónde ver los resultados?
+
+1. Ir al repositorio en GitHub
+2. Click en la pestaña **Actions**
+3. Cada ejecución muestra los 3 jobs con indicadores visuales:
+   - ✅ Verde = todos los checks pasaron
+   - ❌ Rojo = algún job falló
+4. Click en cualquier job para ver el log completo
+
+### ¿Por qué importa esto?
+
+El pipeline implementa la fase de **CI/CD del SSDLC**. Garantiza que:
+- Ningún cambio que rompa un test llegue a la rama principal
+- El código siempre es escaneado por vulnerabilidades antes de integrarse
+- Las dependencias se auditan automáticamente con cada cambio
+
+> **Nota:** En el entorno de CI, `SV_PBKDF2_ITERATIONS` está reducido a 10.000 iteraciones para acelerar los tests. En producción local el valor es 100.000.
 
 ---
 

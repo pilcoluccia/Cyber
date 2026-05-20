@@ -123,6 +123,7 @@ echo "Datos binarios de prueba"    > datos_prueba.bin
 | Seguridad (inyección) | pytest subtests | 36 subtests | Sí |
 | Funcionales (GUI) | Manual | 20 casos | No |
 | Casos límite | Manual + pytest | 12 casos | Mixto |
+| CI/CD pipeline | GitHub Actions | 3 jobs | Sí (automático en push) |
 
 ---
 
@@ -284,6 +285,34 @@ python -m pytest tests/test_security.py -v
 | TS-30 | `test_failed_login_logged` | Login fallido genera log | `LOGIN_FAIL` en audit_logs |
 | TS-31 | `test_account_lockout_logged` | Lockout genera log | `ACCOUNT_LOCKOUT` en audit_logs |
 | TS-32 | `test_failure_events_marked_as_failed` | Eventos fallidos marcados | `success=0` en BD |
+
+---
+
+### 5.4 Pipeline CI/CD (`securevault-ci.yml`)
+
+El pipeline de GitHub Actions ejecuta automáticamente los tests y análisis de seguridad en cada push al repositorio.
+
+#### Estructura del pipeline
+
+| Job | Herramienta | Qué hace | Pasa si... |
+|---|---|---|---|
+| `security-tests` | pytest | Ejecuta los 96 tests automatizados | 0 tests fallan |
+| `sast-bandit` | Bandit | Análisis estático de seguridad | Sin issues de severidad media/alta |
+| `dependency-check` | pip-audit | Auditoría de CVEs en dependencias | Sin CVEs críticos conocidos |
+
+#### Ver resultados en GitHub
+
+1. Abrir el repositorio → pestaña **Actions**
+2. Seleccionar el workflow **SecureVault CI — Security Testing Pipeline**
+3. Cada commit muestra los 3 jobs con su estado (✅ verde / ❌ rojo)
+
+#### Variables de entorno en CI
+
+| Variable | Valor en CI | Valor en producción | Razón |
+|---|---|---|---|
+| `SV_PBKDF2_ITERATIONS` | `10000` | `100000` | Reducido para velocidad del pipeline |
+| `SV_SESSION_TIMEOUT` | `300` | `300` | Igual |
+| `SV_MAX_LOGIN_ATTEMPTS` | `5` | `5` | Igual |
 
 ---
 
@@ -653,6 +682,7 @@ Después de cada modificación al código, verificar:
 - [ ] Cifrar + descifrar un archivo de texto produce el original
 - [ ] Contraseña incorrecta al descifrar genera error correcto
 - [ ] Log file se actualiza con cada acción
+- [ ] El pipeline de GitHub Actions pasa (verde) tras hacer push
 
 ---
 
@@ -695,6 +725,7 @@ El proyecto se considera **APROBADO** si cumple todos los criterios:
 - [ ] 5 intentos fallidos bloquean la cuenta (brute-force protection activa)
 - [ ] Un usuario con rol `user` no puede acceder al Admin Panel
 - [ ] El archivo `data/securevault.db` no contiene contraseñas en texto plano
+- [ ] El pipeline de GitHub Actions pasa (verde) al hacer push
 
 ### Criterios recomendados
 

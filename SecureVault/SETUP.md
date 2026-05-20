@@ -148,6 +148,20 @@ SecureVault/
 
 ---
 
+## 8. Pipeline de CI/CD (GitHub Actions)
+
+Al hacer `git push`, GitHub ejecuta automáticamente 3 verificaciones de seguridad:
+
+| Job | Herramienta | Qué hace |
+|---|---|---|
+| `security-tests` | pytest | Ejecuta los 96 tests automáticos |
+| `sast-bandit` | Bandit | Analiza el código en busca de vulnerabilidades |
+| `dependency-check` | pip-audit | Audita las dependencias contra CVEs conocidos |
+
+Ver resultados: repositorio en GitHub → pestaña **Actions** → verde = todo bien, rojo = algo falló.
+
+---
+
 ## Resumen en 4 comandos
 
 ```bash
